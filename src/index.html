@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b10">
+<title>بنيكو جيو — أين أُخذت الصورة؟</title>
+<meta name="description" content="اقرأ مكان الصورة من الملف ومن الصورة نفسها، مع فحص الشمس والطقس والخريطة، ودرجة ثقة صريحة لكل جواب. أماكن، ماشي ناس.">
+<style>
+:root{
+  --bg:#070b10; --bg2:#0c131b; --card:#0f1822; --card2:#131f2b; --line:#1d2b3a;
+  --txt:#e8eef5; --dim:#8fa3b8; --dim2:#64788c;
+  --acc:#3ddc97; --acc2:#1f8f63; --warn:#f5a524; --bad:#ff6b6b; --info:#5aa9ff; --nf:#6b7f92;
+  --r:16px; --sh:0 1px 0 rgba(255,255,255,.04) inset,0 8px 24px -12px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Naskh Arabic","Noto Kufi Arabic",Tahoma,Arial,sans-serif;
+  line-height:1.65;font-size:16px;overflow-x:hidden;
+  background-image:radial-gradient(900px 420px at 80% -10%,rgba(61,220,151,.10),transparent 60%),radial-gradient(700px 380px at 0% 0%,rgba(90,169,255,.07),transparent 55%);
+  background-attachment:fixed}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 40px}
+a{color:var(--acc);text-decoration:none}
+/* header */
+header{padding:18px 0 10px;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:linear-gradient(160deg,#16242f,#0c141c);
+  border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--sh)}
+.logo svg{width:22px;height:22px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}
+.brand span{color:var(--acc)}
+.tag{font-size:12px;color:var(--dim);margin-top:-3px}
+.pill{margin-inline-start:auto;font-size:11px;color:var(--acc);border:1px solid rgba(61,220,151,.35);
+  background:rgba(61,220,151,.08);padding:5px 9px;border-radius:999px;white-space:nowrap}
+/* tabs */
+.tabs{display:flex;gap:6px;margin:12px 0 16px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:5px}
+.tab{flex:1;text-align:center;padding:9px 4px;border-radius:10px;font-size:13.5px;color:var(--dim);font-weight:600;cursor:pointer;border:0;background:none;font-family:inherit}
+.tab.on{background:var(--card2);color:var(--txt);box-shadow:var(--sh)}
+/* cards */
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--dim);font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.card h2 .dot{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.muted{color:var(--dim);font-size:13.5px}
+.small{font-size:12px;color:var(--dim2);line-height:1.6}
+/* drop */
+#drop{border:1.5px dashed #2a3d4f;border-radius:18px;padding:26px 16px;text-align:center;cursor:pointer;
+  background:linear-gradient(180deg,rgba(61,220,151,.05),rgba(61,220,151,0));transition:.18s}
+#drop:active,#drop.hot{border-color:var(--acc);background:rgba(61,220,151,.10)}
+#drop .ic{font-size:30px;line-height:1;margin-bottom:8px}
+#drop .t{font-weight:800;font-size:16.5px}
+#drop .s{font-size:12.5px;color:var(--dim);margin-top:4px}
+#file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;inset-inline-start:0;top:0}
+/* verdict */
+.verdict{padding:18px 16px;border-radius:18px;border:1px solid var(--line);margin-bottom:12px;
+  background:linear-gradient(180deg,rgba(61,220,151,.10),rgba(15,24,34,.9))}
+.verdict.city{background:linear-gradient(180deg,rgba(90,169,255,.10),rgba(15,24,34,.9))}
+.verdict.country{background:linear-gradient(180deg,rgba(245,165,36,.10),rgba(15,24,34,.9))}
+.verdict.none{background:linear-gradient(180deg,rgba(107,127,146,.12),rgba(15,24,34,.9))}
+.vtop{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-bottom:6px}
+.vlvl{font-weight:800;font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(61,220,151,.14);color:var(--acc);border:1px solid rgba(61,220,151,.3)}
+.city .vlvl{background:rgba(90,169,255,.14);color:var(--info);border-color:rgba(90,169,255,.3)}
+.country .vlvl{background:rgba(245,165,36,.14);color:var(--warn);border-color:rgba(245,165,36,.3)}
+.none .vlvl{background:rgba(107,127,146,.16);color:var(--dim);border-color:#2a3d4f}
+.vplace{font-size:21px;font-weight:800;line-height:1.4;word-break:break-word}
+.vmeta{font-size:12.5px;color:var(--dim);margin-top:6px}
+.radius{display:inline-block;font-size:11.5px;color:var(--acc);border:1px solid rgba(61,220,151,.3);border-radius:8px;padding:2px 7px;margin-inline-start:6px}
+/* map */
+.map{width:100%;height:210px;border:0;border-radius:14px;display:block;background:#0b1219;margin-top:10px}
+/* checks */
+.chk{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid rgba(29,43,58,.7)}
+.chk:last-child{border-bottom:0;padding-bottom:2px}
+.chk .ci{flex:0 0 24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:2px}
+.chk .cb{flex:1;min-width:0}
+.chk .ct{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chk .cd{font-size:12.5px;color:var(--dim);margin-top:2px;word-break:break-word}
+.b{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;letter-spacing:.2px;white-space:nowrap}
+.b.match{background:rgba(61,220,151,.15);color:var(--acc)}
+.b.conflict{background:rgba(255,107,107,.15);color:var(--bad)}
+.b.notfound{background:rgba(107,127,146,.18);color:#9fb2c4}
+.b.cantcheck{background:rgba(245,165,36,.15);color:var(--warn)}
+.b.info{background:rgba(90,169,255,.14);color:var(--info)}
+.ci.match{background:rgba(61,220,151,.14);color:var(--acc)}
+.ci.conflict{background:rgba(255,107,107,.14);color:var(--bad)}
+.ci.notfound{background:rgba(107,127,146,.16);color:#9fb2c4}
+.ci.cantcheck{background:rgba(245,165,36,.14);color:var(--warn)}
+.ci.info{background:rgba(90,169,255,.12);color:var(--info)}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:5px 9px;border-radius:9px;background:var(--card2);border:1px solid var(--line);max-width:100%;overflow-wrap:anywhere}
+.chip b{color:var(--acc);font-weight:700;font-size:11px;margin-inline-end:5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px}
+.kv dt{color:var(--dim);font-size:12.5px}
+.kv dd{margin:0;font-weight:600;word-break:break-word}
+/* candidates */
+.cand{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid rgba(29,43,58,.7)}
+.cand:last-child{border:0}
+.cand .n{flex:1;font-size:13.5px;font-weight:700}
+.cand .n small{display:block;color:var(--dim2);font-weight:400;font-size:11.5px}
+.bar{width:52px;height:5px;border-radius:3px;background:#1a2733;overflow:hidden;flex:0 0 52px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+/* photos */
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip a{flex:0 0 116px}
+.strip img{width:116px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block;background:#0b1219}
+.strip span{font-size:10.5px;color:var(--dim2);display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* form */
+label{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 5px}
+input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:11px;
+  padding:11px 12px;font-size:15px;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.btn{width:100%;margin-top:14px;background:linear-gradient(180deg,#3ddc97,#22a06f);color:#04150e;border:0;border-radius:12px;
+  padding:13px;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:700}
+.row{display:flex;gap:8px}
+.row>div{flex:1}
+/* progress */
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13.5px;color:var(--dim)}
+.steps li .s{width:18px;height:18px;border-radius:50%;border:2px solid #26384a;flex:0 0 18px;display:grid;place-items:center;font-size:10px}
+.steps li.on{color:var(--txt)}
+.steps li.on .s{border-color:var(--acc);background:rgba(61,220,151,.15);color:var(--acc)}
+.steps li.done .s{border-color:var(--acc);background:var(--acc);color:#04150e}
+.spin{width:14px;height:14px;border:2px solid rgba(61,220,151,.25);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3);color:#ffb3b3;padding:12px;border-radius:12px;font-size:13.5px}
+/* footer */
+footer{text-align:center;padding:26px 0 10px;color:var(--dim2);font-size:11.5px;line-height:1.9}
+footer b{color:var(--dim);font-weight:700}
+.hide{display:none!important}
+.guide p{font-size:13.5px;color:var(--dim);margin:8px 0}
+.guide b{color:var(--txt)}
+.guide .b{margin-inline-end:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" stroke="#3ddc97" stroke-width="1.8"/><circle cx="12" cy="10" r="2.6" stroke="#3ddc97" stroke-width="1.8"/></svg></div>
+  <div>
+    <div class="brand">بنيكو <span>جيو</span></div>
+    <div class="tag">أين أُخذت الصورة؟ وما الذي يثبت ذلك؟</div>
+  </div>
+  <div class="pill">أماكن، ماشي ناس</div>
+</header>
+
+<div class="tabs">
+  <button class="tab on" data-tab="scan">تحليل صورة</button>
+  <button class="tab" data-tab="verify">تحقق من ادعاء</button>
+  <button class="tab" data-tab="guide">دليل الأحكام</button>
+</div>
+
+<!-- ============ SCAN ============ -->
+<section id="tab-scan">
+  <div class="card" id="uploadCard">
+    <div id="drop">
+      <div class="ic">🖼️</div>
+      <div class="t">ارفع صورة</div>
+      <div class="s">من الكاميرا أو من المعرض · JPG أو PNG</div>
+    </div>
+    <input id="file" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+    <p class="small" style="margin:12px 0 0">
+      ما يخرج من جهازك: الصورة تُرسل إلى <b style="color:var(--dim)">Google Gemini</b> لقراءة النص والمعالم فقط، والأسماء المقروءة تُرسل إلى
+      <b style="color:var(--dim)">OpenStreetMap</b> (Nominatim وPhoton وOverpass) و<b style="color:var(--dim)">ويكيميديا</b> للبحث. لا نحفظ صورك ولا نُخزّن نتائجها على خادمنا.
+      بيانات الملف (الإحداثيات والتاريخ والكاميرا) تُقرأ داخل المتصفح ولا تُرسل إلا كقيم نصية.
+    </p>
+  </div>
+
+  <div class="card hide" id="prog">
+    <h2><span class="dot"></span> جارٍ الفحص</h2>
+    <ul class="steps" id="steps">
+      <li data-s="read"><span class="s"></span> قراءة بيانات الملف</li>
+      <li data-s="vision"><span class="s"></span> قراءة الصورة: النصوص والمعالم والقرائن</li>
+      <li data-s="country"><span class="s"></span> تنقيط الدولة من الخط واللغة والهاتف</li>
+      <li data-s="geo"><span class="s"></span> ترميز الأسماء على الخريطة</li>
+      <li data-s="map"><span class="s"></span> مطابقة الأسماء مع OpenStreetMap</li>
+      <li data-s="sun"><span class="s"></span> حساب موقع الشمس والظل</li>
+      <li data-s="weather"><span class="s"></span> سجل الطقس في ذلك اليوم</li>
+    </ul>
+  </div>
+
+  <div id="out"></div>
+</section>
+
+<!-- ============ VERIFY ============ -->
+<section id="tab-verify" class="hide">
+  <div class="card">
+    <h2><span class="dot"></span> تحقق من ادعاء</h2>
+    <p class="small" style="margin:0 0 4px">عندك صورة ويقول لك أحد إنها من مكان وتاريخ معيّنين؟ حلّل الصورة أولاً في التبويب الأول، ثم اكتب الادعاء هنا. سنفحص: الدولة، والتاريخ، والشمس، والطقس، وإحداثيات الملف.</p>
+    <div id="vHint" class="small" style="color:var(--warn)">لم تُحلّل صورة بعد — حلّل صورة أولاً لتكون الأدلة متاحة.</div>
+    <label for="vPlace">المكان المدّعى</label>
+    <input id="vPlace" placeholder="مثال: فاس، المغرب">
+    <div class="row">
+      <div><label for="vDate">التاريخ</label><input id="vDate" type="date"></div>
+      <div><label for="vTime">الوقت (محلي)</label><input id="vTime" type="time"></div>
+    </div>
+    <button class="btn" id="vGo">افحص الادعاء</button>
+    <div id="vOut" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- ============ GUIDE ============ -->
+<section id="tab-guide" class="hide">
+  <div class="card guide">
+    <h2><span class="dot"></span> دليل الأحكام</h2>
+    <p>كل فحص في هذه الصفحة يعطي واحداً من أربعة:</p>
+    <p><span class="b match">مطابق</span> الدليل يدعم ما تقوله النتيجة.</p>
+    <p><span class="b notfound">غير موجود</span> بحثنا ولم نجد. <b>وهذا ليس دليلاً ضد المكان</b> — كثير من المحلات والمعالم غير مسجّلة في OpenStreetMap، وتغطية الصور ضعيفة خارج أوروبا.</p>
+    <p><span class="b conflict">تعارض</span> الدليل يناقض النتيجة. تعارض واحد جدّي يُسقط التخمين الواثق.</p>
+    <p><span class="b cantcheck">لا يمكن الفحص</span> لا تتوفر البيانات اللازمة (تاريخ، اتجاه كاميرا، تغطية).</p>
+    <h2 style="margin-top:18px"><span class="dot"></span> مستويات الدقة</h2>
+    <p><b>مكان محدد</b> — إحداثيات في الملف، أو معلم معروف مؤكد بالخريطة أو بصور قريبة. مع نصف قطر تقريبي.</p>
+    <p><b>مدينة</b> — اسم مكان أو مدينة رُرمّز على الخريطة، لكن دون تأكيد للنقطة.</p>
+    <p><b>بلد</b> — قرائن الخط واللغة ومفاتيح الهاتف فقط.</p>
+    <p><b>لم نحدد</b> — لا دليل كافٍ. هذا جواب صادق وليس فشلاً.</p>
+    <h2 style="margin-top:18px"><span class="dot"></span> حدود صريحة</h2>
+    <p>· لا نبحث عن أشخاص ولا نتعرف على الوجوه ولا نحوّل رقم هاتف إلى مكان.</p>
+    <p>· لا نطابق الصور بالنقاط آلياً (keypoints) كما تفعل الأدوات الجنائية؛ نعرض صوراً قريبة لتقارنها بعينك.</p>
+    <p>· قراءة طول الظل من نموذج رؤية تقريبية، ودرجات الثقة مضبوطة يدوياً وليست معايَرة.</p>
+    <p>· سجل الطقس من ERA5 على شبكة ~25 كم، فهو مؤشر لا حكم.</p>
+    <p>· ما لا نفحصه أصلاً: الغطاء الأرضي (ESA WorldCover)، صور Mapillary (تحتاج رمزاً)، والمطابقة الجنائية للنقاط.</p>
+  </div>
+</section>
+
+<footer>
+  <div><b>مروان بن يكو</b> · BENIKKOU GEO</div>
+  <div>أماكن، ماشي ناس · لا وجوه ولا أرقام هواتف</div>
+  <div>بيانات الخرائط © مساهمو OpenStreetMap · الصور © ويكيميديا كومنز وPanoramax · الطقس Open-Meteo ERA5</div>
+</footer>
+</div>
+
+<script>
+/* ============ tiny EXIF + metadata reader ============ */
+function readMeta(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf);
+  const out={make:"",model:"",software:"",takenAt:"",lens:"",gps:null,editedHints:[],aiMarkers:[],hasExif:false};
+  const str=(o,n)=>{let s="";for(let k=0;k<n;k++){const c=u8[o+k];if(!c)break;s+=String.fromCharCode(c)}return s};
+  let tiff=-1;
+  if(u8[0]===0xFF&&u8[1]===0xD8){
+    let i=2;
+    while(i<dv.byteLength-4){
+      if(u8[i]!==0xFF){i++;continue}
+      const m=u8[i+1];
+      if(m===0xD8||m===0x01){i+=2;continue}
+      if(m===0xDA||m===0xD9)break;
+      const len=dv.getUint16(i+2);
+      if(m===0xE1&&str(i+4,4)==="Exif"){tiff=i+10;break}
+      i+=2+len;
+    }
+  }
+  if(tiff>0&&tiff+8<dv.byteLength){
+    try{
+      const le=str(tiff,2)==="II";
+      const g16=o=>dv.getUint16(tiff+o,le), g32=o=>dv.getUint32(tiff+o,le);
+      const ascii=(vo,n)=>{let s="";for(let k=0;k<n;k++){const c=u8[tiff+vo+k];if(!c)break;s+=String.fromCharCode(c)}return s.trim()};
+      const rat=(vo,i)=>{const n=g32(vo+i*8),d=g32(vo+i*8+4);return d?n/d:0};
+      const walk=(off,cb)=>{const n=g16(off);for(let k=0;k<n;k++){const e=off+2+k*12;
+        const tag=g16(e),type=g16(e+2),cnt=g32(e+4);
+        const sz={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8}[type]||1, bytes=sz*cnt;
+        const vo=bytes>4?g32(e+8):e+8; cb(tag,type,cnt,vo,bytes)}};
+      let exifOff=0,gpsOff=0;
+      walk(g32(4),(tag,type,cnt,vo)=>{ if(tag===0x010F)out.make=ascii(vo,cnt);
+        if(tag===0x0110)out.model=ascii(vo,cnt); if(tag===0x0131)out.software=ascii(vo,cnt);
+        if(tag===0x8769)exifOff=g32(vo); if(tag===0x8825)gpsOff=g32(vo); });
+      if(exifOff) walk(exifOff,(tag,type,cnt,vo)=>{ if(tag===0x9003)out.takenAt=ascii(vo,cnt);
+        if(tag===0xA434)out.lens=ascii(vo,cnt); });
+      if(gpsOff){ let la=null,lo=null,laR="N",loR="E";
+        walk(gpsOff,(tag,type,cnt,vo)=>{ if(tag===1)laR=ascii(vo,cnt).charAt(0).toUpperCase(); if(tag===2)la=rat(vo,0)+rat(vo,1)/60+rat(vo,2)/3600;
+          if(tag===3)loR=ascii(vo,cnt).charAt(0).toUpperCase(); if(tag===4)lo=rat(vo,0)+rat(vo,1)/60+rat(vo,2)/3600; });
+        if(la!==null&&lo!==null){ out.gps={lat:laR==="S"?-la:la,lon:loR==="W"?-lo:lo}; }
+      }
+      if(out.takenAt) out.takenAt=out.takenAt.replace(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/,"$1-$2-$3T$4:$5:$6");
+      out.hasExif=!!(out.make||out.model||out.takenAt||out.gps);
+    }catch(e){}
+  }
+  /* XMP + PNG text chunks: AI and editor markers */
+  const head=u8.subarray(0,Math.min(u8.length,400000));
+  let txt=""; for(let i=0;i<head.length;i++) txt+=String.fromCharCode(head[i]);
+  const ai=/midjourney|dall[- ]?e|stable[- ]?diffusion|sdxl|firefly|imagen|nano.?banana|trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|generativeFill|c2pa|jumbf/i;
+  const m=txt.match(ai); if(m) out.aiMarkers.push(m[0]);
+  if(/<x:xmpmeta/.test(txt)){
+    const sw=txt.match(/Software>([^<]{2,60})</i)||txt.match(/CreatorTool>([^<]{2,60})</i);
+    if(sw&&!out.software) out.software=sw[1].trim();
+    const gen=txt.match(/DigitalSourceType>([^<]{2,120})</i); if(gen) out.aiMarkers.push(gen[1].trim());
+  }
+  if(u8[0]===0x89&&u8[1]===0x50){
+    let p=8; const dec=new TextDecoder("latin1");
+    while(p+8<u8.length){
+      const len=dv.getUint32(p), type=dec.decode(u8.subarray(p+4,p+8));
+      if(type==="tEXt"||type==="iTXt"){
+        const body=dec.decode(u8.subarray(p+8,p+8+len));
+        const k=body.split("\0")[0].toLowerCase(), val=body.slice(body.indexOf("\0")+1,body.indexOf("\0")+300);
+        if(/^(parameters|prompt|software|comment|description|workflow)$/.test(k)){
+          if(/steps|sampler|cfg scale|negative prompt/i.test(val)) out.aiMarkers.push("PNG:"+k);
+          if(k==="software") out.software=val.slice(0,60);
+        }
+      }
+      if(type==="IEND")break;
+      p+=12+len;
+    }
+  }
+  const sws=String(out.software||"");
+  if(/photoshop|lightroom|gimp|snapseed|picsart|canva|pixlr|inshot|meitu/i.test(sws)) out.editedHints.push("برنامج التعديل في بيانات الملف: "+sws.slice(0,40));
+  return out;
+}
+async function shrink(file){
+  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"}).catch(()=>createImageBitmap(file));
+  const max=1600, w=bmp.width, h=bmp.height, sc=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+  const ctx=c.getContext("2d"); ctx.drawImage(bmp,0,0,c.width,c.height);
+  return {b64:c.toDataURL("image/jpeg",0.92).split(",")[1],w:c.width,h:c.height};
+}
+
+/* ============ state + api ============ */
+const S={analysis:null,file:null};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function el(h){const d=document.createElement("div");d.innerHTML=h.trim();return d.firstElementChild}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+async function api(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  let d=null; try{d=await r.json()}catch(e){}
+  if(!r.ok||!d||d.ok===false) throw new Error((d&&d.error)||("HTTP "+r.status));
+  return d;
+}
+const STEPS=["read","vision","country","geo","map","sun","weather"];
+let stepTimer=null;
+function startSteps(){
+  $("#prog").classList.remove("hide"); $("#uploadCard").classList.add("hide");
+  let i=0; const lis=$$("#steps li");
+  lis.forEach(l=>l.className="");
+  const tick=()=>{ if(i>0) lis[i-1].className="done"; if(i<lis.length){lis[i].className="on"; i++} };
+  tick(); stepTimer=setInterval(tick,1400);
+}
+function endSteps(){ if(stepTimer)clearInterval(stepTimer); $$("#steps li").forEach(l=>l.className="done") }
+</script>
+
+<script>
+const BD={match:"مطابق",notfound:"غير موجود",conflict:"تعارض",cantcheck:"لا يمكن الفحص",info:"معلومة"};
+const BIC={match:"✓",notfound:"–",conflict:"!",cantcheck:"?",info:"i"};
+const KIND={shop_name:"محل",street_sign:"لافتة شارع",license_plate:"لوحة سيارة",phone_number:"هاتف",poster:"ملصق",brand:"علامة",inscription:"نقش",menu:"قائمة",other:"نص"};
+const LIGHT={none:"شبه معدوم",short:"قصير",medium:"متوسط",long:"طويل",unknown:"غير معروف",verylong:"طويل جداً"};
+const SKY={clear:"صافية",partly:"غائم جزئياً",overcast:"غائمة",rain:"مطر",snow:"ثلج",fog:"ضباب",night:"ليل",unknown:"غير معروف"};
+const SHADOW={toward:"نحو الكاميرا",away:"بعيداً عن الكاميرا",left:"يسار الكادر",right:"يمين الكادر",unknown:"غير معروف"};
+const GROUND={dry:"جافة",wet:"مبللة",snow:"ثلجية",water:"ماء",unknown:"غير معروف"};
+
+function verdictCard(d){
+  const v=d.verdict, cls=v.level;
+  const rad=v.radius?`<span class="radius">± ${v.radius>=1000?(v.radius/1000)+" كم":v.radius+" م"}</span>`:"";
+  return `<div class="verdict ${cls}">
+    <div class="vtop"><span class="vlvl">${esc(v.label)}</span><span>${esc(v.confidence)}</span></div>
+    <div class="vplace">${v.place?esc(v.place):"لا دليل كافٍ على مكان محدد"}</div>
+    <div class="vmeta">${esc(v.basis)}${rad}</div>
+    ${d.file.gps?`<div class="vmeta" style="color:var(--warn)">الإحداثيات مسجّلة في الملف — ليست دليلاً قاطعاً على مكان التصوير.</div>`:""}
+  </div>`;
+}
+function mapCard(lat,lon,label){
+  const d=0.006;
+  const bbox=[lon-d,lat-d*0.7,lon+d,lat+d*0.7].join("%2C");
+  return `<div class="card"><h2><span class="dot"></span> ${esc(label)}</h2>
+    <iframe class="map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}"></iframe>
+    <p class="small" style="margin:8px 0 0"><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}" target="_blank" rel="noopener">افتح الخريطة كاملة ↗</a></p>
+  </div>`;
+}
+function checksCard(d){
+  const rows=d.checks.map(c=>`<div class="chk">
+    <div class="ci ${c.outcome}">${BIC[c.outcome]}</div>
+    <div class="cb"><div class="ct">${esc(c.title)}<span class="b ${c.outcome}">${BD[c.outcome]}</span></div>
+    <div class="cd">${esc(c.detail)}</div></div></div>`).join("");
+  return `<div class="card"><h2><span class="dot"></span> سلسلة التحقق</h2>${rows}</div>`;
+}
+function evidenceCard(d){
+  const v=d.vision;
+  const ocr=(v.ocr||[]).filter(o=>o.text&&o.text.trim().length>1).slice(0,14)
+    .map(o=>`<span class="chip"><b>${esc(KIND[o.kind]||o.kind||"نص")}</b>${esc(o.text)}</span>`).join("");
+  const c=v.clues||{};
+  const kv=[["الخطوط",(c.scripts||[]).join("، ")],["اللغات",(c.languages||[]).join("، ")],["العمارة",c.architecture],
+    ["النبات",c.vegetation],["اللوحات",c.plates],["الطريق",c.road],["العملة",c.currency],["اللباس",c.dress],
+    ["علامات تجارية",(c.brands||[]).join("، ")]].filter(x=>x[1]&&!/غير واضح|unknown|^$/.test(String(x[1])));
+  const l=v.light||{};
+  return `<div class="card"><h2><span class="dot"></span> ما في الصورة</h2>
+    <p class="muted" style="margin:0 0 10px">${esc(v.scene||"")}</p>
+    ${ocr?`<div class="chips" style="margin-bottom:12px">${ocr}</div>`:""}
+    <dl class="kv">
+      ${v.landmark&&v.landmark.name&&!/غير واضح/.test(v.landmark.name)?`<dt>معلم</dt><dd>${esc(v.landmark.name)}</dd>`:""}
+      ${kv.map(([k,val])=>`<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}
+      <dt>الظل</dt><dd>${esc(LIGHT[l.shadow_length]||l.shadow_length||"غير معروف")} ${l.shadow_dir&&l.shadow_dir!=="unknown"?"— "+esc(SHADOW[l.shadow_dir]||l.shadow_dir):""}</dd>
+      <dt>السماء</dt><dd>${esc(SKY[l.sky]||l.sky||"غير معروف")}</dd>
+      <dt>الأرض</dt><dd>${esc(GROUND[l.ground]||l.ground||"غير معروف")}</dd>
+    </dl></div>`;
+}
+function candCard(d){
+  const max=Math.max(...d.candidates.map(c=>c.score),1);
+  const rows=d.candidates.map(c=>`<div class="cand">
+    <div class="n">${esc(c.name)}<small>${esc(c.addr||"")}</small></div>
+    <div class="bar"><i style="width:${Math.round(c.score/max*100)}%"></i></div>
+  </div>`).join("");
+  const ctry=(d.country.top||[]).map(t=>`<span class="chip"><b>${t.share}%</b>${esc(t.name)}</span>`).join("");
+  return `<div class="card"><h2><span class="dot"></span> الاحتمالات</h2>
+    ${ctry?`<div class="chips" style="margin-bottom:12px">${ctry}</div>`:""}
+    ${rows||'<p class="muted">لا أماكن مرشحة.</p>'}</div>`;
+}
+function photosCard(d){
+  const p=d.photos||{}; const items=[...(p.commons||[]),...(p.panoramax||[])];
+  if(!items.length) return "";
+  return `<div class="card"><h2><span class="dot"></span> صور قريبة للمقارنة</h2>
+    <div class="strip">${items.map(x=>`<a href="${esc(x.url||"#")}" target="_blank" rel="noopener">
+      <img loading="lazy" src="${esc(x.thumb)}" alt=""><span>${esc(x.title||"")}</span></a>`).join("")}</div>
+    <p class="small">هذه صور من نفس المنطقة، لا مطابقة آلية. قارن البناء واللوحات والنبات بعينك.</p></div>`;
+}
+function authCard(d){
+  const a=d.authenticity;
+  return `<div class="card"><h2><span class="dot"></span> أصالة الملف</h2>
+    <p class="muted" style="margin:0 0 8px;font-weight:700;color:var(--txt)">${esc(a.verdict==="ai"?"فيها علامات توليد":a.verdict==="edited"?"عليها آثار تعديل":a.verdict==="clean"?"لا آثار توليد أو تعديل":"لا يمكن الجزم")}</p>
+    ${a.signals.map(s=>`<div class="small">· ${esc(s.t)}</div>`).join("")}</div>`;
+}
+function gapsCard(d){
+  return `<div class="card"><h2><span class="dot"></span> ما لم نفحصه</h2>
+    ${d.gaps.map(g=>`<div class="small" style="margin-bottom:5px">· ${esc(g)}</div>`).join("")}</div>`;
+}
+function render(d){
+  const out=$("#out"); out.innerHTML="";
+  out.appendChild(el(verdictCard(d)));
+  if(d.file.gps) out.appendChild(el(mapCard(d.file.gps.lat,d.file.gps.lon,"خريطة إحداثيات الملف")));
+  else if(d.best) out.appendChild(el(mapCard(d.best.lat,d.best.lon,"خريطة أفضل احتمال")));
+  out.appendChild(el(checksCard(d)));
+  out.appendChild(el(evidenceCard(d)));
+  if(d.candidates&&d.candidates.length) out.appendChild(el(candCard(d)));
+  const ph=photosCard(d); if(ph) out.appendChild(el(ph));
+  out.appendChild(el(authCard(d)));
+  out.appendChild(el(gapsCard(d)));
+  out.appendChild(el(`<button class="btn ghost" id="again">تحليل صورة أخرى</button>`));
+  $("#again").onclick=()=>{out.innerHTML="";$("#prog").classList.add("hide");$("#uploadCard").classList.remove("hide");$("#file").value=""};
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ============ scan flow ============ */
+async function handleFile(f){
+  if(!f) return;
+  if(!/^image\//.test(f.type)){alert("الملف ليس صورة");return}
+  S.file=f;
+  startSteps();
+  $("#out").innerHTML="";
+  let meta={};
+  try{
+    const buf=await f.arrayBuffer();
+    meta=readMeta(buf);
+  }catch(e){}
+  let sh;
+  try{ sh=await shrink(f); }
+  catch(e){ endSteps(); $("#out").appendChild(el(`<div class="err">تعذّر فتح هذه الصورة في المتصفح (صيغة غير مدعومة). جرّب JPG أو PNG.</div>`)); return; }
+  try{
+    const d=await api("/api/analyze",{img:sh.b64,mime:"image/jpeg",w:sh.w,h:sh.h,meta});
+    S.analysis=d; endSteps(); $("#prog").classList.add("hide"); render(d);
+    $("#vHint").style.color="var(--acc)";
+    $("#vHint").textContent="الأدلة جاهزة من آخر صورة — اكتب الادعاء وافحصه.";
+    if(d.best&&d.verdict.level!=="street") $("#vPlace").value=d.best.name||"";
+    else if(d.filePlace&&d.filePlace.city) $("#vPlace").value=d.filePlace.city;
+  }catch(e){
+    endSteps();
+    $("#prog").classList.add("hide"); $("#uploadCard").classList.remove("hide");
+    $("#out").appendChild(el(`<div class="err">تعذّر التحليل: ${esc(e.message)}</div>`));
+  }
+}
+$("#drop").onclick=()=>$("#file").click();
+$("#file").onchange=e=>handleFile(e.target.files[0]);
+["dragover","dragenter"].forEach(t=>$("#drop").addEventListener(t,e=>{e.preventDefault();$("#drop").classList.add("hot")}));
+["dragleave","drop"].forEach(t=>$("#drop").addEventListener(t,e=>{e.preventDefault();$("#drop").classList.remove("hot")}));
+$("#drop").addEventListener("drop",e=>handleFile(e.dataTransfer.files[0]));
+
+/* ============ verify flow ============ */
+$("#vGo").onclick=async()=>{
+  if(!S.analysis){alert("حلّل صورة أولاً في تبويب «تحليل صورة»");return}
+  const place=$("#vPlace").value.trim(), date=$("#vDate").value, time=$("#vTime").value;
+  if(!place){alert("اكتب المكان المدّعى");return}
+  const btn=$("#vGo"); btn.disabled=true; btn.textContent="جارٍ الفحص…";
+  try{
+    const d=await api("/api/verify",{claim:{place,date,time},
+      evidence:{vision:S.analysis.vision,file:S.analysis.file,country:S.analysis.country}});
+    const V={support:["يتوافق","match"],contradict:["لا يتوافق","conflict"],unknown:["لا يمكن التحقق","cantcheck"]}[d.verdict];
+    $("#vOut").innerHTML=`
+      <div class="verdict ${d.verdict==="support"?"":d.verdict==="contradict"?"none":"country"}">
+        <div class="vtop"><span class="vlvl">${V[0]}</span><span>${d.score}/${d.total} فحوص مطابقة</span></div>
+        <div class="vplace" style="font-size:17px">${esc(d.geo.name||place)}</div>
+        <div class="vmeta">${esc(d.geo.addr||"")}</div>
+      </div>
+      ${d.rows.map(r=>`<div class="chk"><div class="ci ${r.outcome}">${BIC[r.outcome]}</div>
+        <div class="cb"><div class="ct">${esc(r.title)}<span class="b ${r.outcome}">${BD[r.outcome]}</span></div>
+        <div class="cd">${esc(r.detail)}</div></div></div>`).join("")}`;
+  }catch(e){ $("#vOut").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  btn.disabled=false; btn.textContent="افحص الادعاء";
+};
+
+/* ============ tabs ============ */
+$$(".tab").forEach(t=>t.onclick=()=>{
+  $$(".tab").forEach(x=>x.classList.toggle("on",x===t));
+  ["scan","verify","guide"].forEach(n=>$("#tab-"+n).classList.toggle("hide",n!==t.dataset.tab));
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
