@@ -73,6 +73,17 @@ const CC_AR = ("ma:المغرب,dz:الجزائر,tn:تونس,ly:ليبيا,eg:�
   .reduce((a, x) => { const [k, v] = x.split(":"); a[k] = v; return a; }, {});
 const PHONE_CC = { "212": "ma", "213": "dz", "216": "tn", "218": "ly", "20": "eg", "249": "sd", "966": "sa", "971": "ae", "974": "qa", "965": "kw", "973": "bh", "968": "om", "967": "ye", "962": "jo", "961": "lb", "963": "sy", "964": "iq", "970": "ps", "222": "mr", "98": "ir", "93": "af", "90": "tr", "33": "fr", "34": "es", "351": "pt", "44": "gb", "353": "ie", "49": "de", "39": "it", "31": "nl", "32": "be", "41": "ch", "43": "at", "46": "se", "47": "no", "45": "dk", "358": "fi", "48": "pl", "7": "ru", "380": "ua", "359": "bg", "381": "rs", "389": "mk", "375": "by", "77": "kz", "30": "gr", "357": "cy", "972": "il", "82": "kr", "81": "jp", "86": "cn", "886": "tw", "852": "hk", "65": "sg", "91": "in", "977": "np", "66": "th", "995": "ge", "374": "am", "1": "us", "52": "mx", "55": "br", "54": "ar", "57": "co", "56": "cl", "51": "pe", "61": "au", "64": "nz", "27": "za", "62": "id", "60": "my", "63": "ph", "221": "sn", "225": "ci", "223": "ml", "92": "pk" };
 
+function shortAddr(addr, city, cc) {
+  const parts = String(addr || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return "";
+  const out = [parts[0]];
+  const cityHit = parts.slice(1).find(p => city && (norm(p).includes(norm(city)) || norm(city).includes(norm(p))));
+  if (cityHit) out.push(cityHit);
+  else if (parts[1]) out.push(parts[1]);
+  if (cc) out.push(ccName(cc));
+  const uniq = out.filter((x, i) => !out.some((y, j) => j !== i && norm(y) !== norm(x) && norm(y).includes(norm(x))));
+  return uniq.join("، ");
+}
 function ccName(cc) { return CC_AR[String(cc || "").toLowerCase()] || String(cc || "").toUpperCase(); }
 
 function countryScores(vision) {
@@ -479,7 +490,7 @@ async function analyze(env, body) {
     filePlace = await reverse(gps.lat, gps.lon);
     checks.push({
       id: "reverse", outcome: filePlace ? "match" : "notfound", title: "عنوان الإحداثيات",
-      detail: filePlace ? (filePlace.addr || "") : "تعذّر جلب عنوان من OpenStreetMap لهذه الإحداثيات.",
+      detail: filePlace ? shortAddr(filePlace.addr, filePlace.city, filePlace.cc) : "تعذّر جلب عنوان من OpenStreetMap لهذه الإحداثيات.",
       data: filePlace
     });
   }
@@ -657,8 +668,7 @@ async function analyze(env, body) {
   const landmarkOk = !!(vis.landmark && !isVague(vis.landmark.name) && feat.rows.some(r => simScore(vis.landmark.name, r.name) >= 0.6));
   const geoLandmark = !!(vis.landmark && !isVague(vis.landmark.name) && cands.some(c => simScore(vis.landmark.name, c.name) >= 0.7 && !/city|town|village|administrative|country|state/.test(String(c.type || ""))));
   if (gps) {
-    const parts = String(filePlace?.addr || "").split(",").map(x => x.trim()).filter(Boolean);
-    const shortPlace = parts.length ? [parts[0], parts[1]].filter(Boolean).join("، ") + (filePlace?.cc ? "، " + ccName(filePlace.cc) : "") : `${gps.lat.toFixed(5)}, ${gps.lon.toFixed(5)}`;
+    const shortPlace = shortAddr(filePlace?.addr, filePlace?.city, filePlace?.cc) || `${gps.lat.toFixed(5)}, ${gps.lon.toFixed(5)}`;
     verdict = { level: "street", place: shortPlace, radius: 30, basis: "إحداثيات مسجّلة في الملف", confidence: "ما يقوله الملف" };
   } else if (best && landmarkOk) {
     verdict = { level: "street", place: best.name, radius: 300, basis: "معلم مؤكد في OpenStreetMap" + (photoMatch ? " مع صور قريبة" : ""), confidence: "مرتفعة" };
@@ -778,6 +788,19 @@ function haversineKm(a, b, c, d) {
   return 2 * r * Math.asin(Math.sqrt(x));
 }
 
+/* ---------- daily cap ---------- */
+const DAILY_CAP = 300;
+async function underCap(env) {
+  if (!env.KV) return { ok: true, used: 0 };
+  const key = "cap:" + new Date().toISOString().slice(0, 10);
+  try {
+    const cur = parseInt((await env.KV.get(key)) || "0", 10) || 0;
+    if (cur >= DAILY_CAP) return { ok: false, used: cur };
+    await env.KV.put(key, String(cur + 1), { expirationTtl: 172800 });
+    return { ok: true, used: cur + 1 };
+  } catch (e) { return { ok: true, used: 0 }; }
+}
+
 /* ---------- http ---------- */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST,GET,OPTIONS" };
 export default {
@@ -787,6 +810,8 @@ export default {
     try {
       if (u.pathname === "/api/health") return json({ ok: true, v: "2.0.0" }, 200, CORS);
       if (u.pathname === "/api/analyze" && req.method === "POST") {
+        const cap = await underCap(env);
+        if (!cap.ok) return json({ ok: false, error: "وصلنا للحد اليومي، جرب غدا", capped: true }, 429, CORS);
         const body = await req.json();
         const r = await analyze(env, body);
         return json(r, r.ok ? 200 : 400, CORS);
