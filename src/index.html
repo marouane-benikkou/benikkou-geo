@@ -392,7 +392,7 @@ function evidenceCard(d){
 function candCard(d){
   const max=Math.max(...d.candidates.map(c=>c.score),1);
   const rows=d.candidates.map(c=>`<div class="cand">
-    <div class="n">${esc(c.name)}<small>${esc(c.addr||"")}</small></div>
+    <div class="n">${esc(c.name)}<small>${esc((c.addr||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,2).join("، "))}</small></div>
     <div class="bar"><i style="width:${Math.round(c.score/max*100)}%"></i></div>
   </div>`).join("");
   const ctry=(d.country.top||[]).map(t=>`<span class="chip"><b>${t.share}%</b>${esc(t.name)}</span>`).join("");
@@ -482,7 +482,7 @@ $("#vGo").onclick=async()=>{
       <div class="verdict ${d.verdict==="support"?"":d.verdict==="contradict"?"none":"country"}">
         <div class="vtop"><span class="vlvl">${V[0]}</span><span>${d.score}/${d.total} فحوص مطابقة</span></div>
         <div class="vplace" style="font-size:17px">${esc(d.geo.name||place)}</div>
-        <div class="vmeta">${esc(d.geo.addr||"")}</div>
+        <div class="vmeta">${esc((d.geo.addr||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,2).join("، "))}</div>
       </div>
       ${d.rows.map(r=>`<div class="chk"><div class="ci ${r.outcome}">${BIC[r.outcome]}</div>
         <div class="cb"><div class="ct">${esc(r.title)}<span class="b ${r.outcome}">${BD[r.outcome]}</span></div>
